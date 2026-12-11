@@ -118,7 +118,7 @@ token 数会显示为“约 N tokens”。这是不依赖网络或特定模型�
 - Windows 和 Android 原生版把多页图片流式写入临时 ZIP，最多导出 2,000 页；浏览器版仍在内存中生成 ZIP，累计达到 128 MiB 时会停止并提示拆分文档。
 - Windows 和 Android 原生版会下载并嵌入公网 HTTPS 地址的 PNG、JPEG、GIF 和 WebP 图片。每次导出对地址去重，使用 3 路并发；单图限 10 秒和 8 MiB，最多 32 个唯一地址、合计 32 MiB。浏览器版仍受图片服务器的 CORS 策略限制；下载失败或不支持的图片会保留替代文字占位，并在完成时汇总数量。
 
-选中文字后，使用“更多”→“选中内容复制为图片”可生成 PNG 并复制到剪贴板；系统不支持图片剪贴板时，请按界面提示保存图片。代码块右上角提供复制按钮，方便复制完整代码。
+选中文字后，在“更多”中选择“选中内容复制为图片”“选区另存为 PNG”或“选区另存为 JPG”。Windows 的保存窗口可修改目录和文件名，会预填上次成功保存的目录，并在覆盖前确认。Android 使用系统文件选择器，支持新建图片或在确认后替换现有图片。Android 8 及以上会尝试回到上次的目录，实际位置由文件提供程序决定。支持保存选择器的浏览器也可选择目录和文件名，其他浏览器使用下载功能。代码块右上角的按钮可复制完整代码。
 
 ### 本地图片与截图附件
 
@@ -173,13 +173,15 @@ Markdown 表格中的 HTML 列表支持 `<ul>`、`<ol>` 和 `<li>`，兼容列�
 
 ### 主题
 
-滚猫md提供三套完整配色：
+主题菜单提供纯黑、纯白、护眼、暖象牙白、奶油黄、柔粉、天蓝、薰衣草、薄荷绿、深灰和深蓝。主题会同步调整编辑器、阅读器、代码块、表格、工具栏及弹窗。
 
-- **纯黑**：适合暗光环境
-- **纯白**：清晰明亮
-- **护眼**：柔和的浅绿色背景
+选择**自定义颜色…**，可用取色器、HEX 或 RGB 分别调整界面背景、编辑器、阅读器、卡片、工具栏、代码块、文字、边框和链接。可以统一背景色，或启用自动正文颜色以适应各区域的背景亮度。对话框会实时预览，可撤销、恢复默认或取消。命名并应用配色后，可从主题菜单切换；在配色编辑器中可以修改或删除已保存的主题。颜色收藏和最近记录单独保存。
 
-主题会同步调整界面、编辑区、阅读区和代码区的背景及文字颜色。选择会自动记住，下次启动时继续使用。
+### 表格配色
+
+在普通文档的所见即所得视图，将光标放在目标单元格，再选择工具栏的**表格配色**；也可以右键单元格。在大文档编辑视图，从“更多”打开表格配色。可修改整表、表头、奇偶行、所选单元格、文字和边框，或选择和保存模板。表格内的设置随 Markdown 和 TextPack 文件保存。
+
+标准 Markdown 管道表格不定义颜色。滚猫 md 使用单元格内的 `<!--rollcat-table:…-->` 和 `<!--rollcat-cell:…-->` 记录配色。支持 Markdown 表格及 HTML 注释的其他阅读器仍可显示表格文字；颜色由滚猫 md 解释。部分编辑器会在重新序列化或清理 HTML 时丢弃注释，原始 HTML 表格暂不可通过此工具着色。
 
 ### 大文件分块渲染
 
@@ -378,7 +380,7 @@ Choose **More → Export Document Images** to export the current document:
 - Native Windows and Android builds stream multi-page output into a temporary ZIP and allow up to 2,000 pages. The browser build still creates ZIP files in memory and stops at a cumulative 128 MiB with a prompt to split the document.
 - Native Windows and Android builds download and embed PNG, JPEG, GIF, and WebP images from public HTTPS URLs. Each export deduplicates URLs and uses three concurrent downloads, with limits of 10 seconds and 8 MiB per image, 32 unique URLs, and 32 MiB in total. Browser exports remain subject to the image server's CORS policy; failed or unsupported images keep a visible alt-text placeholder and are counted in the completion summary.
 
-Select text and use **More → Copy Selection as Image** to create a PNG for the clipboard. If the platform cannot write images to the clipboard, follow the prompt to save the image. A copy button at the top right of a code block copies its complete code.
+Select text and choose **Copy Selection as Image**, **Save Selection as PNG**, or **Save Selection as JPG** under **More**. On Windows, the native save dialog starts in the last successful directory, lets you change the directory and filename, and asks before replacing a file. Android uses the system picker to create a new file or select an existing image and confirm replacement. On Android 8 or newer, the app supplies the previous location as a hint to the file provider. Browsers with a save picker let you choose the destination and filename. Other browsers use downloads. The button at the top right of a code block copies its complete code.
 
 ### Local Images and Screenshot Attachments
 
@@ -433,13 +435,15 @@ WYSIWYG and Reader share consistent styling for common Obsidian-style callouts:
 
 ### Themes
 
-Three complete color themes are available:
+The theme menu offers Black, White, Eye Comfort, Warm Ivory, Cream, Soft Pink, Sky Blue, Lavender, Mint, Dark Gray, and Deep Blue. Themes update the editor, reader, code blocks, tables, toolbar and dialogs.
 
-- **Black** for dark environments
-- **White** for a bright, clean canvas
-- **Eye Comfort** with a soft light-green background
+Choose **Custom Colors** to edit each background, body text, secondary text, borders and links using the color picker, HEX or RGB. You can unify backgrounds and set automatic text colors for each surface or use your own text color. The dialog previews changes as you edit and offers undo, reset and cancel. Name and apply a palette to add it to the theme menu. Use the color dialog to update or delete it. Favorites and recent colors have separate storage.
 
-The theme updates the application, editor, reader, and code colors together. Your choice is remembered for the next launch.
+### Table colors
+
+In WYSIWYG, put the caret inside a cell and choose **Table Colors** in the editor toolbar, or use the cell's context menu. In a large document, open **Table Colors** from **More** in an editing view. Customize the table, header, alternating body rows, selected cell, text and borders, or save and reuse a palette. Colors travel with the saved Markdown or TextPack document.
+
+Standard Markdown pipe tables have no color syntax. TumblingCat stores colors in `<!--rollcat-table:…-->` and `<!--rollcat-cell:…-->` comments inside cells. Other readers that support pipe tables and HTML comments can display the table text. TumblingCat interprets the colors, and some editors may discard the comments when rewriting the document. The color editor supports pipe tables. Raw HTML tables retain their existing rendering behavior.
 
 ### Viewport Rendering for Large Files
 

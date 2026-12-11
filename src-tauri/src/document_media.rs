@@ -288,6 +288,49 @@ pub async fn open_document_picker(app: tauri::AppHandle) -> Result<Option<String
 }
 
 #[tauri::command]
+pub async fn save_selection_image_android(
+    app: tauri::AppHandle,
+    file_name: String,
+    mime: String,
+    bytes: Vec<u8>,
+) -> Result<bool, String> {
+    #[cfg(target_os = "android")]
+    {
+        let (actual, extension) = image_type(&bytes)?;
+        if !matches!(actual, "image/png" | "image/jpeg")
+            || actual != mime
+            || !file_name.to_ascii_lowercase().ends_with(&format!(".{extension}"))
+            || file_name.contains(['/', '\\'])
+            || file_name.chars().any(char::is_control)
+        {
+            return Err("图片格式或文件名无效".into());
+        }
+        tauri::async_runtime::spawn_blocking(move || {
+            let result: serde_json::Value = app
+                .state::<AndroidMedia>()
+                .0
+                .run_mobile_plugin(
+                    "saveSelectionImage",
+                    serde_json::json!({
+                        "source": file_name,
+                        "mime": mime,
+                        "base64": STANDARD.encode(bytes)
+                    }),
+                )
+                .map_err(|error| error.to_string())?;
+            Ok(result.get("saved").and_then(serde_json::Value::as_bool) == Some(true))
+        })
+        .await
+        .map_err(|error| error.to_string())?
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, file_name, mime, bytes);
+        Err("此图片保存方式仅适用于 Android".into())
+    }
+}
+
+#[tauri::command]
 pub async fn copy_image_clipboard(app: tauri::AppHandle, bytes: Vec<u8>) -> Result<(), String> {
     if image_type(&bytes)?.0 != "image/png" {
         return Err("剪贴板图片须为 PNG 格式".into());

@@ -135,6 +135,7 @@ pub fn run() {
             document_media::write_document_image,
             document_media::link_image_folder,
             document_media::open_document_picker,
+            document_media::save_selection_image_android,
             document_media::copy_image_clipboard,
             document_media::copy_text_clipboard,
             recent_files::remember_recent_file,

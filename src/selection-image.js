@@ -1,4 +1,4 @@
-import { toBlob } from 'html-to-image';
+import { toBlob, toCanvas } from 'html-to-image';
 
 export function captureSelectedContent(root) {
   const selection = root.ownerDocument.getSelection();
@@ -60,7 +60,10 @@ function prepareSelectionLayout(contents) {
   }
 }
 
-export async function renderSelectedImage({ html, markdown, renderMarkdown, inlineImages, signal, toImageBlob = toBlob }) {
+export async function renderSelectedImage({
+  html, markdown, renderMarkdown, inlineImages, signal, format = 'png',
+  toImageBlob = toBlob, toImageCanvas = toCanvas
+}) {
   // Keep the positioning used to hide the measurement host out of the node
   // passed to html-to-image, matching the full-document image export path.
   const host = document.createElement('section');
@@ -91,9 +94,15 @@ export async function renderSelectedImage({ html, markdown, renderMarkdown, inli
     if (height > 4096) throw new Error('选区图片过长，请缩小选区，或使用“导出图片”生成分页图片');
     if (signal?.aborted) throw new DOMException('已取消', 'AbortError');
     const backgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() || '#fff';
-    const blob = await toImageBlob(stage, {
-      width: 720, height, pixelRatio: 2, backgroundColor, fontEmbedCSS: '', skipAutoScale: true
-    });
+    const options = { width: 720, height, pixelRatio: 2, backgroundColor, fontEmbedCSS: '', skipAutoScale: true };
+    let blob;
+    if (format === 'jpg') {
+      const canvas = await toImageCanvas(stage, options);
+      blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+      if (blob?.type !== 'image/jpeg') throw new Error('当前环境无法生成 JPG 图片');
+    } else {
+      blob = await toImageBlob(stage, options);
+    }
     if (!blob) throw new Error('生成图片失败，请重试');
     return { blob, failedImages: images?.failedImages || 0 };
   } finally { images?.release?.(); rendered?.destroy?.(); host.remove(); }

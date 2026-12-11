@@ -38,7 +38,12 @@
         </details>
         <label class="theme-control" id="mobileThemeControl" for="themeSelect">
           <span class="meta-label">主题</span>
-          <select id="themeSelect" aria-label="界面主题"><option value="black">纯黑</option><option value="white">纯白</option><option value="eye">护眼</option></select>
+          <select id="themeSelect" aria-label="界面主题"><option value="black">纯黑</option><option value="white">纯白</option><option value="eye">护眼</option>
+            <option value="ivory">暖象牙白 · Warm Ivory</option><option value="cream">奶油黄 · Cream</option>
+            <option value="pink">柔粉 · Soft Pink</option><option value="sky">天蓝 · Sky Blue</option>
+            <option value="lavender">薰衣草 · Lavender</option><option value="mint">薄荷绿 · Mint</option>
+            <option value="gray">深灰 · Dark Gray</option><option value="blue">深蓝 · Deep Blue</option>
+            <option value="edit-colors">自定义颜色…</option></select>
         </label>
         <button class="mobile-chrome-toggle" id="mobileChromeToggle" type="button" aria-expanded="true" aria-controls="mobileFileToolbar mobileModeSwitch mobileThemeControl preferencesMenu mobileFormattingToolbar" title="收起界面控件">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6.5 14.5 5.5-5 5.5 5"></path></svg>
@@ -64,10 +69,13 @@
               <button id="draftsButton" type="button" aria-haspopup="dialog" aria-controls="draftsDialog"><span>恢复草稿</span></button>
               <div class="popover-divider"></div>
               <span class="menu-label">编辑与分享</span>
+              <button id="tableColorsButton" type="button" aria-haspopup="dialog"><span>表格配色</span></button>
               <button id="goToLineButton" type="button" aria-haspopup="dialog" aria-controls="goToLineDialog" aria-keyshortcuts="Control+G Meta+G"><span>跳转到行</span><kbd>Ctrl+G</kbd></button>
               <button id="linkImageFolderButton" type="button" hidden><span>关联图片文件夹</span></button>
               <button id="insertImageButton" type="button"><span>插入本地图片</span></button>
               <button id="copySelectionImageButton" type="button"><span>选中内容复制为图片</span></button>
+              <button id="saveSelectionPngButton" type="button"><span>选区另存为 PNG</span></button>
+              <button id="saveSelectionJpgButton" type="button"><span>选区另存为 JPG</span></button>
               <button id="exportImageButton" type="button" aria-haspopup="dialog" aria-controls="imageExportDialog"><span>导出全文图片</span></button>
               <div class="popover-divider" data-windows-integration hidden></div>
               <span class="menu-label" data-windows-integration hidden>Windows</span>

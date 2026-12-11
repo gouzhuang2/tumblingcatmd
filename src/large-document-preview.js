@@ -1,5 +1,6 @@
 import { syntaxTree } from '@codemirror/language';
 import { Decoration, ViewPlugin, WidgetType } from '@codemirror/view';
+import { largeTablePreviewColors } from './large-table-colors.js';
 
 class MarkdownImageWidget extends WidgetType {
   constructor(source, alt) { super(); this.source = source; this.alt = alt; }
@@ -116,6 +117,7 @@ export function buildLargeDocumentPreviewDecorations(view) {
   const activeLines = activeLineStarts(view.state);
   const documentText = view.state.doc;
   const tree = syntaxTree(view.state);
+  const tableColors = new Map();
 
   for (const visibleRange of view.visibleRanges) {
     tree.iterate({
@@ -163,6 +165,26 @@ export function buildLargeDocumentPreviewDecorations(view) {
           );
         }
 
+        if (['TableHeader', 'TableRow', 'TableCell'].includes(node.name)) {
+          const colors = largeTablePreviewColors(documentText, node, tableColors);
+          if (colors) {
+            const { background, text, border, marker } = colors;
+            const style = [background && `background-color:${background}`, text && `color:${text}`].filter(Boolean);
+            const line = documentText.lineAt(node.from);
+            if (node.name === 'TableCell') {
+              const from = marker?.to ?? node.from;
+              if (border) style.push(`box-shadow:inset 0 0 0 1px ${border}`);
+              if (from < node.to && style.length) {
+                decorations.push(Decoration.mark({ attributes: { style: style.join(';') } }).range(from, node.to));
+              }
+              if (marker?.to > marker?.from && !activeLines.has(line.from)) {
+                decorations.push(Decoration.replace({}).range(marker.from, marker.to));
+              }
+            } else if (node.from >= visibleRange.from && node.from < visibleRange.to && style.length) {
+              decorations.push(Decoration.line({ attributes: { style: style.join(';') } }).range(line.from));
+            }
+          }
+        }
         if (!shouldHidePreviewNode(node) || node.from === node.to) {
           return;
         }
