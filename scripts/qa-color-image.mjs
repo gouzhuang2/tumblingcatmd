@@ -90,6 +90,10 @@ try {
   await dialog.getByRole('spinbutton', { name: 'G', exact: true }).fill('25');
   await dialog.getByRole('spinbutton', { name: 'B', exact: true }).fill('35');
   assert.equal(await hex.inputValue(), '#0F1923');
+  await field.selectOption('toolbar');
+  await hex.fill('#123456');
+  assert.equal(await color(page.locator('header.sidebar')), 'rgb(18, 52, 86)');
+  await field.selectOption('editor');
   await dialog.getByLabel('收藏颜色名称').fill('夜色');
   await button('收藏当前颜色').click();
   await dialog.getByLabel('配色名称', { exact: true }).fill('实测主题');
@@ -204,6 +208,25 @@ try {
   assert.ok(await cm.locator('.cm-line').count() < 100, 'viewport rendering must avoid mounting the entire document');
   assert.doesNotMatch(await cm.innerText(), /<!--rollcat-cell/);
   console.log(`Passed viewport-only rendering with colored cells on a >2.5 MiB document in ${Date.now() - start} ms.`);
+  await click('markdownMode');
+  const row = cm.locator('.cm-line').filter({ hasText: 'First' }).first();
+  await row.click();
+  await page.keyboard.press('Home');
+  for (let index = 0; index < 4; index += 1) await page.keyboard.press('ArrowRight');
+  await menu('tableColorsButton');
+  await field.selectOption('cell');
+  await hex.fill('#4455FF');
+  await button('应用配色').click();
+  assert.match(await row.innerText(), /<!--rollcat-cell:4455FF-->First/);
+  await page.waitForFunction(() => document.activeElement.matches('#largeFileEditor .cm-content'));
+  await page.keyboard.press('Control+z');
+  assert.doesNotMatch(await row.innerText(), /4455FF/);
+  console.log('Passed viewport table color editing and document undo.');
+  await click('wysiwygMode');
+  await page.setViewportSize({ width: 320, height: 620 });
+  await selectTheme('edit-colors');
+  assert.ok(await dialog.locator('.color-body').evaluate((node) => node.scrollWidth <= node.clientWidth));
+  await button('取消').click();
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

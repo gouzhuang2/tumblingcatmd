@@ -78,13 +78,44 @@ export function storeTheme(theme, storage) {
   }
 }
 
-const PALETTE_VARIABLES = [
-  '--bg', '--bg-soft', '--surface', '--surface-deep', '--surface-raised', '--sidebar', '--sidebar-raised',
-  '--topbar-bg', '--button-bg', '--button-hover-bg', '--button-disabled-bg', '--table-head-bg', '--table-stripe',
-  '--text', '--text-strong', '--muted', '--muted-soft', '--link', '--line', '--line-strong', '--code-bg', '--code-text',
-  '--editor-canvas', '--reader-canvas', '--formatting-canvas',
-  '--editor-foreground', '--reader-foreground', '--card-foreground', '--toolbar-foreground'
-];
+function paletteVariables(palette) {
+  const foreground = (background) => palette.autoText ? readableText(background) : palette.text;
+  const tint = (background, percent) => `color-mix(in srgb, ${foreground(background)} ${percent}%, ${background})`;
+  return {
+    '--bg': palette.application,
+    '--bg-soft': palette.application,
+    '--surface': palette.card,
+    '--surface-deep': palette.editor,
+    '--surface-raised': tint(palette.card, 5),
+    '--sidebar': tint(palette.card, 5),
+    '--sidebar-raised': palette.toolbar,
+    '--topbar-bg': palette.toolbar,
+    '--button-bg': palette.toolbar,
+    '--button-hover-bg': tint(palette.toolbar, 9),
+    '--button-disabled-bg': tint(palette.toolbar, 6),
+    '--toolbar-icon-filter': readableText(palette.toolbar) === '#FFFFFF' ? 'invert(1) grayscale(1)' : 'none',
+    '--table-head-bg': tint(palette.card, 9),
+    '--table-stripe': tint(palette.card, 3),
+    '--text': foreground(palette.application),
+    '--text-strong': foreground(palette.application),
+    '--muted': palette.muted,
+    '--muted-soft': palette.muted,
+    '--link': palette.link,
+    '--line': palette.border,
+    '--line-strong': palette.border,
+    '--code-bg': palette.code,
+    '--code-text': foreground(palette.code),
+    '--editor-canvas': palette.editor,
+    '--reader-canvas': palette.reader,
+    '--formatting-canvas': palette.toolbar,
+    '--editor-foreground': foreground(palette.editor),
+    '--reader-foreground': foreground(palette.reader),
+    '--card-foreground': foreground(palette.card),
+    '--toolbar-foreground': foreground(palette.toolbar)
+  };
+}
+
+const PALETTE_VARIABLES = Object.keys(paletteVariables(DEFAULT_PALETTE));
 
 export function applyTheme(theme, {
   root = globalThis.document?.documentElement,
@@ -95,7 +126,6 @@ export function applyTheme(theme, {
   const normalized = normalizeTheme(theme, DEFAULT_THEME, storage);
   const usesPalette = preview || !['black', 'white', 'eye'].includes(normalized);
   const palette = usesPalette ? normalizePalette(preview ?? paletteForTheme(normalized, storage)) : null;
-  const foreground = (background) => palette.autoText ? readableText(background) : palette.text;
   const dark = palette ? readableText(palette.application) === '#FFFFFF' : normalized === 'black';
 
   if (root) {
@@ -104,19 +134,10 @@ export function applyTheme(theme, {
     root.style.colorScheme = dark ? 'dark' : 'light';
     if (palette) root.dataset.customPalette = palette.autoText ? 'auto' : 'manual';
     else delete root.dataset.customPalette;
-    for (const name of PALETTE_VARIABLES) root.style.removeProperty?.(name);
     if (palette) {
-      const tint = (background, percent) => `color-mix(in srgb, ${foreground(background)} ${percent}%, ${background})`;
-      const values = [
-        palette.application, palette.application, palette.card, palette.editor, tint(palette.card, 5),
-        tint(palette.card, 5), palette.card, palette.toolbar, palette.toolbar, tint(palette.toolbar, 9),
-        tint(palette.toolbar, 6), tint(palette.card, 9), 'transparent',
-        foreground(palette.application), foreground(palette.application), palette.muted, palette.muted,
-        palette.link, palette.border, palette.border, palette.code, foreground(palette.code),
-        palette.editor, palette.reader, palette.toolbar, foreground(palette.editor), foreground(palette.reader),
-        foreground(palette.card), foreground(palette.toolbar)
-      ];
-      PALETTE_VARIABLES.forEach((name, index) => root.style.setProperty(name, values[index]));
+      for (const [name, value] of Object.entries(paletteVariables(palette))) root.style.setProperty(name, value);
+    } else {
+      for (const name of PALETTE_VARIABLES) root.style.removeProperty?.(name);
     }
   }
 

@@ -22,7 +22,7 @@ function labeled(text, input) {
 }
 
 export function openColorDialog({
-  title, fields, initial, defaults = {}, createPreview, preview, commit, cancel,
+  title, fields, initial, defaults = {}, createPreview, preview, commit, cancel, restoreFocus,
   savedKey, builtIns = [], preserveOnLoad = [], initialId = '', setup, canClear = false
 }) {
   if (document.querySelector('.color-dialog[open]')) return;
@@ -32,7 +32,7 @@ export function openColorDialog({
     .map(([key, label]) => colorElement('option', { value: key, textContent: label })));
   const picker = colorElement('input', { type: 'color', ariaLabel: '自由选择颜色' });
   const hex = colorElement('input', {
-    type: 'text', ariaLabel: 'HEX', placeholder: '#RRGGBB', maxLength: 7, spellcheck: false
+    type: 'text', ariaLabel: 'HEX', placeholder: '#RRGGBB', maxLength: 16, spellcheck: false
   });
   const rgb = ['R', 'G', 'B'].map((channel) => colorElement('input', {
     type: 'number', ariaLabel: channel, min: '0', max: '255', inputMode: 'numeric'
@@ -179,7 +179,7 @@ export function openColorDialog({
   controls.append(action('恢复此项默认', () => updateColor(defaults[choice.value] ?? null)));
   if (canClear) controls.append(action('清除此颜色', () => updateColor(null)));
   controls.append(
-    action('恢复全部默认', () => change(defaults)),
+    action(canClear ? '恢复当前配色默认' : '恢复全部默认', () => change(defaults)),
     action('撤销配色修改', () => {
       if (!history.length) return;
       draft = history.pop();
@@ -219,6 +219,7 @@ export function openColorDialog({
   dialog.addEventListener('close', () => {
     if (!accepted) cancel?.();
     dialog.remove();
+    restoreFocus?.();
   });
   presets.append(...BASIC_COLORS.map((color) => swatch(color)));
   const lastColors = readPreference('mdeditor.recent-colors', []);

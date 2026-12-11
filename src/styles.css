@@ -1120,7 +1120,7 @@ html[data-outline-enabled="false"] .main-area {
   height: auto;
   overflow: visible;
   border: 0;
-  background: var(--surface);
+  background: var(--reader-canvas, var(--surface));
   pointer-events: none;
 }
 
@@ -1128,7 +1128,7 @@ html[data-outline-enabled="false"] .main-area {
   position: relative;
   width: 720px;
   overflow: hidden;
-  background: var(--surface);
+  background: var(--reader-canvas, var(--surface));
 }
 
 .image-export-content.toastui-editor-contents {
@@ -2769,7 +2769,7 @@ html.mobile-chrome-collapsed .mobile-chrome-toggle svg {
 }
 
 /* Derived palettes keep the original presets and re-use their shared tokens. */
-:root[data-custom-palette] :is(.topbar, .toastui-editor-defaultUI-toolbar) {
+:root[data-custom-palette] :is(.sidebar, .toastui-editor-defaultUI-toolbar) {
   color: var(--toolbar-foreground);
   --text: var(--toolbar-foreground);
   --text-strong: var(--toolbar-foreground);
@@ -2927,7 +2927,18 @@ html.mobile-chrome-collapsed .mobile-chrome-toggle svg {
 
 @media (max-width: 620px) {
   .color-body { grid-template-columns: minmax(0, 1fr); }
-  .color-demo { position: static; grid-row: 1; }
+  .color-demo {
+    grid-row: 1;
+    z-index: 1;
+    max-height: min(28dvh, 180px);
+    overflow: auto;
+  }
   .theme-color-demo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .color-dialog :is(input, select, button) { min-height: 40px; }
+}
+
+
+@media (max-width: 360px) {
+  .color-inputs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .color-inputs label:nth-child(2) { grid-column: span 2; }
 }

@@ -589,7 +589,7 @@ const editor = new Editor({
   language: 'zh-CN',
   usageStatistics: false,
   customHTMLRenderer: tableColorRenderers,
-    customHTMLSanitizer: sanitizeMarkdownHTML,
+  customHTMLSanitizer: sanitizeMarkdownHTML,
   hideModeSwitch: true,
   plugins: [calloutEditorPlugin, findHighlightPlugin, tableColorEditorPlugin(openCurrentTableColors)],
   toolbarItems: [
@@ -627,7 +627,7 @@ let viewer = Editor.factory({
   viewer: true,
   initialValue: initialMarkdown,
   customHTMLRenderer: tableColorRenderers,
-    customHTMLSanitizer: sanitizeMarkdownHTML
+  customHTMLSanitizer: sanitizeMarkdownHTML
 });
 enhanceRenderedMarkdown(viewerElement);
 
@@ -3529,6 +3529,7 @@ for (const [action, button] of Object.entries(selectionImageActions)) {
   button.addEventListener('pointerdown', rememberImageSelection);
   button.addEventListener('click', () => exportSelectedImage(action));
 }
+document.getElementById('moreButton').addEventListener('pointerdown', rememberImageSelection);
 document.addEventListener('selectionchange', rememberImageSelection);
 document.addEventListener('markdown-media-visible', scheduleImageHydration);
 document.addEventListener('paste', (event) => {

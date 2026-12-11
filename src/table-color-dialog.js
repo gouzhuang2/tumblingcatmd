@@ -36,7 +36,7 @@ function makeTablePreview(rows) {
   return section;
 }
 
-export function openTableColorDialog({ row, column, rows, initial, commit }) {
+export function openTableColorDialog({ row, column, rows, initial, commit, restoreFocus }) {
   openColorDialog({
     title: `表格配色（第 ${row} 行，第 ${column} 列）`,
     fields: TABLE_COLOR_FIELDS, initial, defaults: DEFAULT_TABLE_COLORS, canClear: true,
@@ -47,7 +47,7 @@ export function openTableColorDialog({ row, column, rows, initial, commit }) {
       const selected = demo.querySelector('[data-selected-cell]');
       if (selected) selected.style.cssText = tableColorStyle({ cell: colors.cell });
     },
-    commit
+    commit, restoreFocus
   });
 }
 
@@ -77,6 +77,7 @@ export function editTableColors(view, clickedCell, setStatus) {
     row: selectedRow.rowIndex + 1,
     column: cellDOM.cellIndex + 1,
     initial,
+    restoreFocus: () => view.focus(),
     rows: sampleRows.map((row) => [...row.cells].slice(from, from + 4).map((cell) => ({
       text: cell.textContent, color: decodeCellColor(cell.dataset.rollcatCell), selected: cell === cellDOM
     }))),

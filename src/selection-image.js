@@ -93,7 +93,9 @@ export async function renderSelectedImage({
     const height = Math.ceil(stage.getBoundingClientRect().height);
     if (height > 4096) throw new Error('选区图片过长，请缩小选区，或使用“导出图片”生成分页图片');
     if (signal?.aborted) throw new DOMException('已取消', 'AbortError');
-    const backgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() || '#fff';
+    const colors = getComputedStyle(document.documentElement);
+    const backgroundColor = colors.getPropertyValue('--reader-canvas').trim()
+      || colors.getPropertyValue('--surface').trim() || '#fff';
     const options = { width: 720, height, pixelRatio: 2, backgroundColor, fontEmbedCSS: '', skipAutoScale: true };
     let blob;
     if (format === 'jpg') {

@@ -87,6 +87,7 @@ export function largeTableColorTarget(view) {
 
   return {
     row: rowNumber + 1, column: columnIndex + 1, rows,
+    restoreFocus: () => view.focus(),
     initial: { ...decodeTableColors(tableMarker.colors.table), cell: decodeCellColor(cellMarker.colors.cell) },
     commit(colors) {
       if (view.state.doc !== doc || view.state.readOnly) return '表格已变化，请重新打开配色。';
