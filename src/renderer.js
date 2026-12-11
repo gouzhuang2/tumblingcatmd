@@ -20,6 +20,7 @@ import { Slice } from 'prosemirror-model';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { dirname, join } from '@tauri-apps/api/path';
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
 import { readFile, writeFile } from '@tauri-apps/plugin-fs';
 import {
@@ -44,6 +45,10 @@ import {
   matchesDocumentRevision
 } from './operation-queue.js';
 import { applyTheme, readStoredTheme } from './theme.js';
+import { editTheme, refreshThemeOptions } from './theme-dialog.js';
+import { tableColorEditorPlugin, tableColorRenderers } from './table-colors.js';
+import { editTableColors, openTableColorDialog } from './table-color-dialog.js';
+import { largeTableColorTarget } from './large-table-colors.js';
 import { formatWindowTitle } from './window-title.js';
 import { largeDocumentPreview } from './large-document-preview.js';
 import {
@@ -100,6 +105,7 @@ import { initializeWindowsIntegration } from './windows-integration.js';
 import { isStartupHelpHidden, storeStartupHelpHidden } from './startup-help.js';
 import { calloutEditorPlugin } from './editor-callouts.js';
 import { captureSelectedContent, renderSelectedImage } from './selection-image.js';
+import { chooseBrowserImage, chooseDesktopImage, imageSelectionFormat } from './selection-image-save.js';
 import './styles.css';
 
 const initialTheme = applyTheme(readStoredTheme(), { persist: false });
@@ -169,7 +175,7 @@ const mobileModeSwitch = document.querySelector('#mobileModeSwitch');
 const themeSelect = document.querySelector('#themeSelect');
 const themeControl = themeSelect.closest('.theme-control');
 const mobileLayoutQuery = window.matchMedia('(max-width: 820px)');
-themeSelect.value = initialTheme;
+refreshThemeOptions(themeSelect, initialTheme);
 
 const findReplaceElements = {
   panel: document.querySelector('#findReplacePanel'),
@@ -555,6 +561,25 @@ const largeFileEditor = new EditorView({
   parent: largeFileEditorElement
 });
 
+const tableColorButton = document.createElement('button');
+tableColorButton.type = 'button';
+tableColorButton.className = 'table-color-toolbar-button';
+tableColorButton.textContent = '表格配色';
+tableColorButton.addEventListener('mousedown', (event) => event.preventDefault());
+tableColorButton.addEventListener('click', () => openCurrentTableColors());
+
+function openCurrentTableColors(clickedCell) {
+  if (state.isLargeDocument && state.mode !== 'reader') {
+    const target = largeTableColorTarget(largeFileEditor);
+    if (target) openTableColorDialog(target);
+    else setStatus('请先将光标放入要着色的 Markdown 表格。');
+  } else if (state.mode === 'wysiwyg') {
+    editTableColors(editor.wwEditor.view, clickedCell, setStatus);
+  } else {
+    setStatus('请切换到所见即所得视图，再编辑表格配色。');
+  }
+}
+
 const editor = new Editor({
   el: editorElement,
   height: '100%',
@@ -563,14 +588,15 @@ const editor = new Editor({
   initialValue: initialMarkdown,
   language: 'zh-CN',
   usageStatistics: false,
+  customHTMLRenderer: tableColorRenderers,
   customHTMLSanitizer: sanitizeMarkdownHTML,
   hideModeSwitch: true,
-  plugins: [calloutEditorPlugin, findHighlightPlugin],
+  plugins: [calloutEditorPlugin, findHighlightPlugin, tableColorEditorPlugin(openCurrentTableColors)],
   toolbarItems: [
     ['heading', 'bold', 'italic', 'strike'],
     ['hr', 'quote'],
     ['ul', 'ol', 'task', 'indent', 'outdent'],
-    ['table', 'link'],
+    ['table', { name: 'tableColors', tooltip: '表格配色', el: tableColorButton }, 'link'],
     ['code', 'codeblock']
   ]
 });
@@ -600,6 +626,7 @@ let viewer = Editor.factory({
   el: viewerElement,
   viewer: true,
   initialValue: initialMarkdown,
+  customHTMLRenderer: tableColorRenderers,
   customHTMLSanitizer: sanitizeMarkdownHTML
 });
 enhanceRenderedMarkdown(viewerElement);
@@ -1031,6 +1058,7 @@ async function renderImageExportChunk(markdown, mount) {
     el: mount,
     viewer: true,
     initialValue: markdown,
+    customHTMLRenderer: tableColorRenderers,
     customHTMLSanitizer: sanitizeMarkdownHTML
   });
   enhanceRenderedMarkdown(mount);
@@ -1676,6 +1704,7 @@ function refreshReader() {
     el: viewerElement,
     viewer: true,
     initialValue: markdown,
+    customHTMLRenderer: tableColorRenderers,
     customHTMLSanitizer: sanitizeMarkdownHTML
   });
   enhanceRenderedMarkdown(viewerElement);
@@ -3067,8 +3096,8 @@ mobileLayoutQuery.addEventListener('change', (event) => {
   dispatchMobileChrome({ type: 'viewport-change', mobile: event.matches });
 });
 themeSelect.addEventListener('change', () => {
-  const theme = applyTheme(themeSelect.value);
-  themeSelect.value = theme;
+  if (themeSelect.value === 'edit-colors') editTheme(themeSelect);
+  else refreshThemeOptions(themeSelect, applyTheme(themeSelect.value));
 });
 
 document.addEventListener('keydown', (event) => {
@@ -3283,29 +3312,77 @@ function rememberImageSelection() {
   if (selection) selectedImageContent = { ...selection, documentId: state.documentId, revision: state.revision };
 }
 
-async function copySelectedImage() {
+const selectionImageActions = {
+  copy: document.getElementById('copySelectionImageButton'),
+  png: document.getElementById('saveSelectionPngButton'),
+  jpg: document.getElementById('saveSelectionJpgButton')
+};
+let selectionImageBusy = false;
+
+async function selectImageDestination(fileName, format) {
+  if (!isTauriRuntime()) {
+    return chooseBrowserImage({
+      fileName, format, picker: window.showSaveFilePicker?.bind(window), download: downloadBinaryFile
+    });
+  }
+  if (/Android/i.test(navigator.userAgent)) {
+    return async (blob) => invoke('save_selection_image_android', {
+      fileName, mime: imageSelectionFormat(format).mime,
+      bytes: Array.from(new Uint8Array(await blob.arrayBuffer()))
+    });
+  }
+  return chooseDesktopImage({ fileName, format, saveDialog, join, dirname, writeFile });
+}
+
+async function exportSelectedImage(action) {
+  if (selectionImageBusy) return;
   rememberImageSelection();
   const selection = selectedImageContent;
   if (!selection || selection.documentId !== state.documentId || selection.revision !== state.revision) {
-    setStatus('请先在文档中选中要复制的段落、表格或代码。'); return;
+    setStatus('请先在文档中选中要生成图片的段落、表格或代码。');
+    return;
   }
-  const button = document.getElementById('copySelectionImageButton'); button.disabled = true;
+  const format = action === 'jpg' ? 'jpg' : 'png';
   const documentPath = state.currentFilePath;
   const textPack = state.textPack;
+  const name = `${imageExportBaseName(getDisplayName(documentPath))}-选区`;
+  selectionImageBusy = true;
+  for (const button of Object.values(selectionImageActions)) button.disabled = true;
   try {
+    // Browser file pickers require the original click's user activation.
+    const save = action === 'copy' ? null : await selectImageDestination(`${name}.${format}`, format);
+    if (action !== 'copy' && !save) { setStatus('已取消保存选区图片。'); return; }
     setStatus('正在生成选区图片…');
-    const { blob, failedImages } = await renderSelectedImage({ ...selection,
-      renderMarkdown: renderImageExportChunk, inlineImages: (root, options) => inlineDocumentImages(root, { ...options, documentPath, textPack }) });
+    const { blob, failedImages } = await renderSelectedImage({
+      ...selection, format, renderMarkdown: renderImageExportChunk,
+      inlineImages: (root, options) => inlineDocumentImages(root, { ...options, documentPath, textPack })
+    });
+    const missing = failedImages ? `，${failedImages} 张图片未包含` : '';
+    if (save) {
+      setStatus(await save(blob) ? `已保存选区 ${format.toUpperCase()} 图片${missing}` : '已取消保存选区图片。');
+      return;
+    }
     try {
-      const { copyImageBlob } = await import('./local-images.js'); await copyImageBlob(blob, isTauriRuntime() ? { invoke } : {});
-      setStatus(`选区图片已复制${failedImages ? `，${failedImages} 张图片未包含` : ''}`);
+      const { copyImageBlob } = await import('./local-images.js');
+      await copyImageBlob(blob, isTauriRuntime() ? { invoke } : {});
+      setStatus(`选区图片已复制${missing}`);
     } catch {
       setStatus('当前环境无法写入图片剪贴板，请保存 PNG。');
-      const result = await saveImageExport(`${imageExportBaseName(getDisplayName(documentPath))}-选区.png`, blob);
-      if (!result.canceled) setStatus('已保存选区图片');
+      // Browser download preserves the existing fallback after clipboard denial.
+      if (!isTauriRuntime()) {
+        downloadBinaryFile(`${name}.png`, blob);
+        setStatus(`已下载选区 PNG 图片${missing}`);
+      } else {
+        const fallback = await selectImageDestination(`${name}.png`, 'png');
+        if (fallback && await fallback(blob)) setStatus(`已保存选区 PNG 图片${missing}`);
+      }
     }
-  } catch (error) { setStatus(`生成选区图片失败：${error.message || error}`); }
-  finally { button.disabled = false; }
+  } catch (error) {
+    setStatus(`选区图片操作失败：${error.message || error}`);
+  } finally {
+    selectionImageBusy = false;
+    for (const button of Object.values(selectionImageActions)) button.disabled = false;
+  }
 }
 
 async function insertDocumentImage(blob) {
@@ -3443,11 +3520,16 @@ initializeWindowsIntegration({
   invoke, setStatus
 });
 document.getElementById('findButton').addEventListener('click', openFindReplace);
+document.getElementById('tableColorsButton').addEventListener('mousedown', (event) => event.preventDefault());
+document.getElementById('tableColorsButton').addEventListener('click', () => openCurrentTableColors());
 document.getElementById('insertImageButton').addEventListener('click', chooseDocumentImage);
 document.getElementById('newTextPackButton').addEventListener('click', newTextPack);
 document.getElementById('saveTextPackButton').addEventListener('click', () => saveFile(true, 'textpack'));
-document.getElementById('copySelectionImageButton').addEventListener('pointerdown', rememberImageSelection);
-document.getElementById('copySelectionImageButton').addEventListener('click', copySelectedImage);
+for (const [action, button] of Object.entries(selectionImageActions)) {
+  button.addEventListener('pointerdown', rememberImageSelection);
+  button.addEventListener('click', () => exportSelectedImage(action));
+}
+document.getElementById('moreButton').addEventListener('pointerdown', rememberImageSelection);
 document.addEventListener('selectionchange', rememberImageSelection);
 document.addEventListener('markdown-media-visible', scheduleImageHydration);
 document.addEventListener('paste', (event) => {

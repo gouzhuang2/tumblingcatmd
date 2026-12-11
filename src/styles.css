@@ -1120,7 +1120,7 @@ html[data-outline-enabled="false"] .main-area {
   height: auto;
   overflow: visible;
   border: 0;
-  background: var(--surface);
+  background: var(--reader-canvas, var(--surface));
   pointer-events: none;
 }
 
@@ -1128,7 +1128,7 @@ html[data-outline-enabled="false"] .main-area {
   position: relative;
   width: 720px;
   overflow: hidden;
-  background: var(--surface);
+  background: var(--reader-canvas, var(--surface));
 }
 
 .image-export-content.toastui-editor-contents {
@@ -2766,4 +2766,179 @@ html.mobile-chrome-collapsed .mobile-chrome-toggle svg {
   .mobile-chrome-toggle svg {
     transition: none;
   }
+}
+
+/* Derived palettes keep the original presets and re-use their shared tokens. */
+:root[data-custom-palette] :is(.sidebar, .toastui-editor-defaultUI-toolbar) {
+  color: var(--toolbar-foreground);
+  --text: var(--toolbar-foreground);
+  --text-strong: var(--toolbar-foreground);
+  background-color: var(--formatting-canvas);
+}
+
+:root[data-custom-palette] :is(.editor-panel, .toastui-editor-ww-container, .toastui-editor-md-container) {
+  --text: var(--editor-foreground);
+  --text-strong: var(--editor-foreground);
+  --heading-accent: var(--editor-foreground);
+  --heading-accent-alt: var(--editor-foreground);
+  background-color: var(--editor-canvas);
+}
+
+:root[data-custom-palette] :is(.reader-panel, .toastui-editor-md-preview, #largeFileEditor:has(.cm-large-reader)) {
+  --text: var(--reader-foreground);
+  --text-strong: var(--reader-foreground);
+  --heading-accent: var(--reader-foreground);
+  --heading-accent-alt: var(--reader-foreground);
+  background-color: var(--reader-canvas);
+}
+
+:root[data-custom-palette] #largeFileEditor .cm-large-reader { background-color: var(--reader-canvas); }
+:root[data-custom-palette] :is(dialog, .popover-panel, .toastui-editor-popup, .toastui-editor-context-menu) {
+  --text: var(--card-foreground);
+  --text-strong: var(--card-foreground);
+}
+
+.color-dialog {
+  width: min(760px, calc(100vw - 24px));
+  max-height: min(90dvh, 760px);
+  padding: 16px;
+  gap: 12px;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.color-dialog[open] { display: grid; }
+.color-dialog::backdrop { background: rgba(0, 0, 0, 0.24); }
+.color-dialog h2, .color-dialog h3, .color-dialog p { margin: 0; }
+.color-dialog h2 { font-size: 1.1rem; }
+.color-dialog h3 { font-size: .88rem; padding-top: 4px; }
+.color-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  min-height: 0;
+  overflow: auto;
+}
+.color-fields { display: grid; gap: 8px; min-width: 0; }
+.color-dialog label { display: grid; gap: 4px; font-size: .85rem; }
+.color-dialog :is(input, select, button) {
+  min-width: 0;
+  min-height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 7px;
+  background: var(--button-bg);
+  color: inherit;
+  font: inherit;
+}
+.color-dialog select { max-width: 100%; }
+.color-dialog button { cursor: pointer; font-size: .82rem; }
+.color-dialog button:hover { background: var(--button-hover-bg); }
+.color-dialog :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.color-dialog input[type="color"] { width: 100%; padding: 2px; }
+.color-dialog input[type="checkbox"] { min-height: 1em; }
+.color-dialog .color-checkbox { display: flex; align-items: center; }
+.color-inputs { display: grid; grid-template-columns: minmax(52px, 1fr) minmax(78px, 1.5fr) repeat(3, minmax(42px, .75fr)); gap: 6px; }
+.color-actions, .color-swatches, .color-footer, .color-favorite {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+.color-actions input { width: min(145px, 100%); }
+.color-footer { justify-content: end; }
+.color-footer button:last-child { border-color: var(--active-border); font-weight: 700; }
+.color-message { min-height: 1.2em; color: var(--muted); font-size: .85rem; }
+.color-dialog .color-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.color-swatch::before {
+  content: "";
+  flex: 0 0 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid var(--line-strong);
+  background: var(--swatch);
+}
+.color-swatch[aria-pressed="true"] { outline: 2px solid var(--active-border); outline-offset: -2px; }
+.color-demo {
+  position: sticky;
+  top: 0;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.theme-color-demo { display: grid; gap: 6px; padding: 6px; }
+.theme-color-demo > * { padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
+.theme-demo-toolbar { background: var(--formatting-canvas); color: var(--toolbar-foreground); }
+.theme-demo-editor { background: var(--editor-canvas); color: var(--editor-foreground); }
+.theme-demo-reader { background: var(--reader-canvas); color: var(--reader-foreground); }
+.theme-demo-card { background: var(--surface); color: var(--card-foreground); }
+.theme-demo-card small { color: var(--muted); }
+.theme-demo-link { color: var(--link); text-decoration: underline; }
+.theme-demo-reader pre { white-space: pre-wrap; margin: 6px 0 0; padding: 5px; background: var(--code-bg); color: var(--code-text); }
+.table-color-demo { overflow-x: auto; padding: 6px; }
+.table-color-demo table { width: 100%; border-collapse: collapse; }
+.table-color-demo :is(td, th) { padding: 6px; overflow-wrap: anywhere; border: 1px solid var(--line); }
+.table-color-demo th { background: var(--table-head-bg); }
+.table-color-demo [data-selected-cell] { outline: 2px solid var(--focus-ring); outline-offset: -3px; }
+.table-color-toolbar-button { white-space: nowrap; padding-inline: 4px; }
+
+:is(.toastui-editor-contents table[data-rollcat-table], .table-color-demo table) {
+  background-color: var(--table-color-background, transparent);
+}
+
+:is(.toastui-editor-contents table[data-rollcat-table], .table-color-demo table)
+  > :is(thead, tbody) > tr > :is(th, td) {
+  color: var(--table-color-text, var(--text));
+  border-color: var(--table-color-border, var(--line));
+}
+
+:is(.toastui-editor-contents table[data-rollcat-table], .table-color-demo table)
+  > thead > tr > th {
+  background-color: var(--table-color-cell, var(--table-color-header, var(--table-color-background, var(--table-head-bg))));
+  color: var(--table-color-text, var(--text-strong));
+}
+
+:is(.toastui-editor-contents table[data-rollcat-table], .table-color-demo table)
+  > tbody > tr:nth-child(odd) > td {
+  background-color: var(--table-color-cell, var(--table-color-odd, var(--table-color-background, transparent)));
+}
+
+:is(.toastui-editor-contents table[data-rollcat-table], .table-color-demo table)
+  > tbody > tr:nth-child(even) > td {
+  background-color: var(--table-color-cell, var(--table-color-even, var(--table-color-background, var(--table-stripe))));
+}
+
+.toastui-editor-contents table[data-rollcat-table] > :is(thead, tbody)
+  > tr > :is(th, td) :is(p, li) { color: inherit; }
+
+.toastui-editor-contents table :is(th, td)[data-rollcat-cell] { background-color: var(--table-color-cell); }
+
+@media (max-width: 620px) {
+  .color-body { grid-template-columns: minmax(0, 1fr); }
+  .color-demo {
+    grid-row: 1;
+    z-index: 1;
+    max-height: min(28dvh, 180px);
+    overflow: auto;
+  }
+  .theme-color-demo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .color-dialog :is(input, select, button) { min-height: 40px; }
+}
+
+
+@media (max-width: 360px) {
+  .color-inputs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .color-inputs label:nth-child(2) { grid-column: span 2; }
 }

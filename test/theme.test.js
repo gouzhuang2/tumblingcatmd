@@ -5,6 +5,7 @@ import test from 'node:test';
 import {
   AVAILABLE_THEMES,
   DEFAULT_THEME,
+  PRESET_BACKGROUNDS,
   THEME_STORAGE_KEY,
   applyTheme,
   normalizeTheme,
@@ -15,8 +16,12 @@ import {
 const themeCss = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 const pageHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
-test('only the three supported themes are accepted', () => {
-  assert.deepEqual(AVAILABLE_THEMES, ['black', 'white', 'eye']);
+test('all eleven built-in themes are accepted', () => {
+  assert.deepEqual(AVAILABLE_THEMES, ['black', 'white', 'eye', 'ivory', 'cream', 'pink', 'sky', 'lavender', 'mint', 'gray', 'blue']);
+  for (const theme of AVAILABLE_THEMES) assert.equal(normalizeTheme(theme), theme);
+  assert.deepEqual(Object.values(PRESET_BACKGROUNDS), [
+    '#F5F0E6', '#FFF4D6', '#FCE8EC', '#E6F0FA', '#EEE8F7', '#E4F2EA', '#25272B', '#202B3C'
+  ]);
   assert.equal(normalizeTheme('black'), 'black');
   assert.equal(normalizeTheme('white'), 'white');
   assert.equal(normalizeTheme('eye'), 'eye');
@@ -70,7 +75,7 @@ test('applyTheme updates the root and optionally persists the choice', () => {
   assert.equal(writes.length, 1);
 });
 
-test('the page exposes a keyboard-native selector for all three themes', () => {
+test('the page exposes a keyboard-native selector for all built-in themes', () => {
   assert.match(
     pageHtml,
     /<label\s+[^>]*class="theme-control"[^>]*for="themeSelect"[^>]*>/
@@ -94,7 +99,7 @@ test('theme CSS defines pure canvases and shared editor color tokens', () => {
     '--selection:',
     '--toolbar-icon-filter:'
   ]) {
-    assert.equal(themeCss.split(token).length - 1, 3, `${token} should exist in every theme`);
+    assert.equal(themeCss.split('/* Derived palettes')[0].split(token).length - 1, 3, `${token} should exist in every theme`);
   }
 
   assert.doesNotMatch(themeCss, /#(?:9b87f5|c8bfff|d8d0ff|2c2738|24212d|201e27|2a2633|191820)\b/i);

@@ -252,7 +252,7 @@ async function renderPreparedContents({
     boundaries,
     orphanHeadingBoundaries
   });
-  const backgroundColor = cssColor('--surface', '#ffffff');
+  const backgroundColor = cssColor('--reader-canvas', cssColor('--surface', '#ffffff'));
   let pageNumber = pageNumberStart;
 
   for (const range of ranges) {

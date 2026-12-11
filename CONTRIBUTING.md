@@ -91,6 +91,10 @@ Each script starts and stops its own local Vite server and isolated browser. The
 
 `test:html-tables` checks HTML list separators, nested lists, view switches and saving across all three themes and desktop/narrow layouts. Append `-- "local-file-path"` to exercise a local document through in-memory file interfaces while preserving the original file.
 
+`npm run test:colors-images` 检查主题、表格颜色、Markdown / TextPack 往返、选区 PNG / JPG 和剪贴板。默认使用 Edge。同一脚本可通过 `QA_CHROMIUM` 指定已安装的 Chromium 路径，通过 `PLAYWRIGHT_MODULE` 指定可选的 Playwright 模块。
+
+`npm run test:colors-images` covers themes, table colors, Markdown and TextPack round trips, clipboard copy, and PNG/JPG export. It uses Edge by default. Set `QA_CHROMIUM` to an installed Chromium executable and `PLAYWRIGHT_MODULE` to an optional Playwright module path when needed.
+
 ### 阅读、恢复与附件的开发约定 / Reading, recovery, and attachments
 
 - 保持三种视图及普通/大文档行为一致。新增大纲、图片或阅读设置时，验证分块渲染没有转成全文 DOM 排版。

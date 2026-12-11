@@ -34,7 +34,8 @@
     "test:help": "node scripts/qa-startup-help.mjs",
     "test:position": "node scripts/qa-view-position.mjs",
     "test:find": "node scripts/qa-find-highlights.mjs",
-    "test:html-tables": "node scripts/qa-html-table-lists.mjs"
+    "test:html-tables": "node scripts/qa-html-table-lists.mjs",
+    "test:colors-images": "node scripts/qa-color-image.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.10.4",

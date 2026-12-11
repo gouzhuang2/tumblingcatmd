@@ -1,0 +1,44 @@
+name: Windows build
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Set up Rust stable
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist:win -- --ci -- --locked
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Stage executable and checksum
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path release
+          Copy-Item src-tauri/target/release/rollcat-md.exe release/rollcat-md.exe
+          $hash = (Get-FileHash release/rollcat-md.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  rollcat-md.exe" | Set-Content release/rollcat-md.exe.sha256 -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rollcat-md-windows-x64
+          path: release/
+          if-no-files-found: error

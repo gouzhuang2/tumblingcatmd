@@ -1,12 +1,14 @@
 package com.sonicacd.rollcatmd
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.util.Base64
 import androidx.activity.result.ActivityResult
 import androidx.core.content.FileProvider
@@ -72,6 +74,113 @@ class DocumentMediaPlugin(private val activity: Activity) : Plugin(activity) {
         invoke.resolve(JSObject().put("path", uri.toString()))
       } catch (error: Exception) { invoke.reject(error.message ?: "打开文档失败") }
     }
+  }
+
+  private val exportPreferences get() = activity.getSharedPreferences("selection-image-export", Context.MODE_PRIVATE)
+
+  @Command
+  fun saveSelectionImage(invoke: Invoke) {
+    activity.runOnUiThread {
+      AlertDialog.Builder(activity)
+        .setTitle("保存选区图片")
+        .setItems(arrayOf("创建新文件", "替换现有图片…")) { _, which ->
+          launchSelectionImagePicker(invoke, replace = which == 1)
+        }
+        .setNegativeButton("取消") { _, _ -> cancelSelectionImage(invoke) }
+        .setOnCancelListener { cancelSelectionImage(invoke) }
+        .show()
+    }
+  }
+
+  private fun cancelSelectionImage(invoke: Invoke) {
+    invoke.resolve(JSObject().put("saved", false))
+  }
+
+  private fun launchSelectionImagePicker(invoke: Invoke, replace: Boolean) {
+    val args = invoke.parseArgs(DocumentMediaArgs::class.java)
+    val action = if (replace) Intent.ACTION_OPEN_DOCUMENT else Intent.ACTION_CREATE_DOCUMENT
+    val intent = Intent(action).addCategory(Intent.CATEGORY_OPENABLE)
+      .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+    intent.type = args.mime
+    if (!replace) intent.putExtra(Intent.EXTRA_TITLE, args.source)
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+      exportPreferences.getString("lastDocument", null)?.let {
+        intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri.parse(it))
+      }
+    }
+    try {
+      startActivityForResult(invoke, intent, if (replace) "selectionImageReplacement" else "selectionImageDestination")
+    } catch (error: Exception) {
+      invoke.reject(error.message ?: "无法打开保存选择器")
+    }
+  }
+
+  @ActivityCallback
+  fun selectionImageDestination(invoke: Invoke, result: ActivityResult) {
+    if (result.resultCode != Activity.RESULT_OK) { cancelSelectionImage(invoke); return }
+    val data = result.data ?: run { invoke.reject("未返回保存位置"); return }
+    val uri = data.data ?: run { invoke.reject("未返回保存位置"); return }
+    persistSelectionImage(invoke, uri, data.flags)
+  }
+
+  @ActivityCallback
+  fun selectionImageReplacement(invoke: Invoke, result: ActivityResult) {
+    if (result.resultCode != Activity.RESULT_OK) { cancelSelectionImage(invoke); return }
+    val data = result.data ?: run { invoke.reject("未返回保存位置"); return }
+    val uri = data.data ?: run { invoke.reject("未返回保存位置"); return }
+    worker.execute {
+      try {
+        val args = invoke.parseArgs(DocumentMediaArgs::class.java)
+        val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+          if (cursor.moveToFirst()) cursor.getString(0) else null
+        } ?: throw IllegalStateException("无法读取所选文件名")
+        val extensions = if (args.mime == "image/jpeg") setOf("jpg", "jpeg") else setOf("png")
+        require(name.substringAfterLast('.', "").lowercase() in extensions && resolver.getType(uri) == args.mime) {
+          "请选择与导出格式相同的图片"
+        }
+        activity.runOnUiThread {
+          AlertDialog.Builder(activity)
+            .setTitle("替换现有图片？")
+            .setMessage(name)
+            .setPositiveButton("替换") { _, _ -> persistSelectionImage(invoke, uri, data.flags) }
+            .setNegativeButton("取消") { _, _ -> cancelSelectionImage(invoke) }
+            .setOnCancelListener { cancelSelectionImage(invoke) }
+            .show()
+        }
+      } catch (error: Exception) { invoke.reject(error.message ?: "无法替换所选图片") }
+    }
+  }
+
+  private fun persistSelectionImage(invoke: Invoke, uri: Uri, flags: Int) {
+    worker.execute {
+      try {
+        val args = invoke.parseArgs(DocumentMediaArgs::class.java)
+        val bytes = Base64.decode(args.base64, Base64.DEFAULT)
+        require(bytes.size <= maximumBytes) { "每张图片最多 32 MiB" }
+        val output = resolver.openOutputStream(uri, "wt")
+          ?: throw IllegalStateException("无法写入所选文件")
+        output.use { it.write(bytes) }
+        rememberSelectionImageLocation(uri, flags)
+        invoke.resolve(JSObject().put("saved", true))
+      } catch (error: Exception) { invoke.reject(error.message ?: "保存图片失败") }
+    }
+  }
+
+  private fun rememberSelectionImageLocation(uri: Uri, flags: Int) {
+    // Keep one read grant so DocumentsUI can find the image's parent on the
+    // next launch. The URI is only a starting-location hint for the picker.
+    val key = "lastDocument"
+    val previous = exportPreferences.getString(key, null)
+    if (previous != uri.toString() && flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0) {
+      try {
+        resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        previous?.let {
+          try { resolver.releasePersistableUriPermission(Uri.parse(it), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+          catch (_: SecurityException) { }
+        }
+      } catch (_: SecurityException) { }
+    }
+    exportPreferences.edit().putString(key, uri.toString()).apply()
   }
 
   @Command
